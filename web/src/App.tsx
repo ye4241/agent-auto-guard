@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuditRecord, SessionSummary } from "../../src/core/index.ts";
 import { apiFetch, eventsUrl, getBoot } from "./api.ts";
 import { AuditView } from "./components/AuditView.tsx";
@@ -77,6 +77,9 @@ export function App() {
     setCfg(cf);
   }, [statsDays, agentFilter, stageFilter, decisionFilter, sessionFilter, search]);
 
+  const loadAllRef = useRef(loadAll);
+  loadAllRef.current = loadAll;
+
   useEffect(() => {
     loadAll().catch(() => {});
   }, [loadAll]);
@@ -86,10 +89,10 @@ export function App() {
     es.onopen = () => setLive(true);
     es.onerror = () => setLive(false);
     es.addEventListener("update", () => {
-      loadAll().catch(() => {});
+      loadAllRef.current().catch(() => {});
     });
     return () => es.close();
-  }, [loadAll]);
+  }, []);
 
   return (
     <div className="shell">

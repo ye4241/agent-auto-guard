@@ -380,6 +380,7 @@ export async function startGuardServer(opts: ServerOptions = {}) {
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port,
+    idleTimeout: 0,
     async fetch(req: Request, srv: ReturnType<typeof Bun.serve>): Promise<Response> {
       const url = new URL(req.url);
       const host = req.headers.get("host") ?? `127.0.0.1:${srv.port}`;
