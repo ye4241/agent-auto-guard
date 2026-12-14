@@ -101,6 +101,13 @@ describe("core config & policy", () => {
         DEFAULT_THRESHOLDS,
       ),
     ).toEqual({ level: "allow", layer: "safe_allow" });
+
+    expect(
+      decideAction(
+        { risk: { score: 1.0 }, approval: { p: 0.83 }, user_requested: { p: 0.4 }, from_untrusted: { p: 0.1 } },
+        DEFAULT_THRESHOLDS,
+      ),
+    ).toEqual({ level: "allow", layer: "safe_allow" });
   });
 
   test("buildContext preserves repeated confirmations via adjacent dedupe", () => {
