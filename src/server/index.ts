@@ -64,6 +64,12 @@ function healthDigest(dataDir: string, port: number): string {
     .slice(0, 24);
 }
 
+function deriveApiToken(dataDir: string): string {
+  return createHmac("sha256", getOrCreateInstallKey(dataDir))
+    .update(`${PROTOCOL_VERSION}:api-token`)
+    .digest("hex");
+}
+
 function tokenMatches(provided: string, expected: string): boolean {
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
@@ -363,7 +369,7 @@ export async function startGuardServer(opts: ServerOptions = {}) {
     ? join(import.meta.dir, "ui")
     : join(import.meta.dir, "..", "..", "dist", "ui");
   const uiDir = resolve(opts.uiDir ?? defaultUiDir);
-  const token = randomBytes(24).toString("hex");
+  const token = deriveApiToken(dataDir);
   let digest = "";
 
   mkdirSync(auditDir(dataDir), { recursive: true, mode: 0o700 });

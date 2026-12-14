@@ -92,13 +92,49 @@ export function App() {
   }, [loadAll]);
 
   useEffect(() => {
-    const es = new EventSource(eventsUrl());
-    es.onopen = () => setLive(true);
-    es.onerror = () => setLive(false);
-    es.addEventListener("update", () => {
-      loadAllRef.current().catch(() => {});
-    });
-    return () => es.close();
+    let es: EventSource | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    let attempt = 0;
+
+    const connect = () => {
+      if (disposed) return;
+      es?.close();
+      const next = new EventSource(eventsUrl());
+      es = next;
+      next.onopen = () => {
+        attempt = 0;
+        setLive(true);
+        loadAllRef.current().catch(() => {});
+      };
+      next.onerror = () => {
+        setLive(false);
+        if (next.readyState === EventSource.CLOSED && !disposed) {
+          const delay = Math.min(5000, 1000 * 2 ** Math.min(attempt++, 3));
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(connect, delay);
+        }
+      };
+      next.addEventListener("update", () => {
+        loadAllRef.current().catch(() => {});
+      });
+    };
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && (!es || es.readyState === EventSource.CLOSED)) {
+        attempt = 0;
+        connect();
+      }
+    };
+
+    connect();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      es?.close();
+    };
   }, []);
 
   return (
