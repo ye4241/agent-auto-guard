@@ -221,7 +221,10 @@ export function listAuditRecords(dataDir: string, query: AuditQuery = {}): {
   }
 
   const maxDays = query.days && query.days > 0 ? query.days : 30;
-  const selected = files.slice(0, maxDays);
+  const now = new Date();
+  const cutoffAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (maxDays - 1)).getTime();
+  const minFileKey = `${utcDateKey(cutoffAt - 86_400_000)}.jsonl`;
+  const selected = files.filter((f) => f >= minFileKey);
   const all: AuditRecord[] = [];
   const needle = query.q?.trim().toLowerCase();
 
@@ -242,6 +245,7 @@ export function listAuditRecords(dataDir: string, query: AuditQuery = {}): {
       } catch {
         continue;
       }
+      if (rec.at < cutoffAt) continue;
       if (query.agent && rec.agent !== query.agent) continue;
       if (query.stage && rec.stage !== query.stage) continue;
       if (query.decision && rec.decision !== query.decision) continue;
@@ -257,8 +261,9 @@ export function listAuditRecords(dataDir: string, query: AuditQuery = {}): {
 
   all.sort((a, b) => b.at - a.at);
   const offset = Math.max(0, query.offset ?? 0);
-  const limit = Math.min(500, Math.max(1, query.limit ?? 100));
-  return { records: all.slice(offset, offset + limit), total: all.length };
+  const hasLimit = query.limit !== undefined && query.limit > 0;
+  const records = hasLimit ? all.slice(offset, offset + Math.floor(query.limit!)) : all.slice(offset);
+  return { records, total: all.length };
 }
 
 export interface SessionSummary {
@@ -276,7 +281,7 @@ export interface SessionSummary {
 }
 
 export function listSessionSummaries(dataDir: string, days = 14): SessionSummary[] {
-  const { records } = listAuditRecords(dataDir, { days, limit: 500 });
+  const { records } = listAuditRecords(dataDir, { days, limit: 0 });
   const map = new Map<string, SessionSummary>();
   for (const r of records) {
     const key = `${r.agent}:${r.sessionId}`;
@@ -315,7 +320,7 @@ export function listSessionSummaries(dataDir: string, days = 14): SessionSummary
 }
 
 export function computeAuditStats(dataDir: string, days = 7) {
-  const { records } = listAuditRecords(dataDir, { days, limit: 500 });
+  const { records } = listAuditRecords(dataDir, { days, limit: 0 });
   const byDecision: Record<string, number> = {};
   const byAgent: Record<string, number> = {};
   const byStage: Record<string, number> = {};
@@ -326,10 +331,18 @@ export function computeAuditStats(dataDir: string, days = 7) {
 
   const dailyMap = new Map<string, { date: string; total: number; allow: number; ask: number; deny: number }>();
   const now = new Date();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    dailyMap.set(key, { date: key, total: 0, allow: 0, ask: 0, deny: 0 });
+  const hourly = days === 1;
+  if (hourly) {
+    for (let h = 0; h < 24; h++) {
+      const key = `${String(h).padStart(2, "0")}:00`;
+      dailyMap.set(key, { date: key, total: 0, allow: 0, ask: 0, deny: 0 });
+    }
+  } else {
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      dailyMap.set(key, { date: key, total: 0, allow: 0, ask: 0, deny: 0 });
+    }
   }
 
   for (const r of records) {
@@ -344,7 +357,9 @@ export function computeAuditStats(dataDir: string, days = 7) {
     if (r.inputTokens) totalInputTokens += r.inputTokens;
 
     const rd = new Date(r.at);
-    const key = `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, "0")}-${String(rd.getDate()).padStart(2, "0")}`;
+    const key = hourly
+      ? `${String(rd.getHours()).padStart(2, "0")}:00`
+      : `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, "0")}-${String(rd.getDate()).padStart(2, "0")}`;
     const bucket = dailyMap.get(key);
     if (bucket) {
       bucket.total++;
@@ -368,7 +383,7 @@ export function computeAuditStats(dataDir: string, days = 7) {
 }
 
 export function simulateThresholds(dataDir: string, candidate: Thresholds, days = 14) {
-  const { records } = listAuditRecords(dataDir, { stage: "PreToolUse", days, limit: 500 });
+  const { records } = listAuditRecords(dataDir, { stage: "PreToolUse", days, limit: 0 });
   const scored = records.filter((r) => r.scores.risk !== undefined);
   const before = { allow: 0, ask: 0, deny: 0 };
   const after = { allow: 0, ask: 0, deny: 0 };

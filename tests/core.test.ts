@@ -3,9 +3,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  appendAuditRecord,
   buildContext,
+  computeAuditStats,
   decideAction,
   DEFAULT_THRESHOLDS,
+  listAuditRecords,
   rememberInSession,
   resolveEffectiveConfig,
   systemOneUrl,
@@ -200,6 +203,44 @@ describe("core config & policy", () => {
         env: { JEV_BASE_URL: "https://example.test/", OPENROUTER_API_KEY: "sk-or-other" },
       });
       expect(cfg.apiKey).toBe("sk-from-secret");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("audit listing and stats do not truncate at 500 records and support 1-day hourly buckets", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mg-500-"));
+    try {
+      const now = Date.now();
+      for (let i = 0; i < 520; i++) {
+        appendAuditRecord(dir, {
+          id: `r-${i}`,
+          timestamp: new Date(now - i * 1000).toISOString(),
+          at: now - i * 1000,
+          agent: "agy",
+          sessionId: "s-bulk",
+          stage: "PreToolUse",
+          layer: "safe_allow",
+          decision: "allow",
+          effectiveAction: "allow",
+          reason: "ok",
+          latencyMs: 10,
+          scores: { risk: 0.1, approval: 0.1 },
+          inspected: { tool: "run_command", commandOrTarget: `echo ${i}` },
+        });
+      }
+
+      const all = listAuditRecords(dir, { days: 1, limit: 0 });
+      expect(all.total).toBe(520);
+      expect(all.records.length).toBe(520);
+
+      const page = listAuditRecords(dir, { days: 1, limit: 150 });
+      expect(page.total).toBe(520);
+      expect(page.records.length).toBe(150);
+
+      const stats1d = computeAuditStats(dir, 1);
+      expect(stats1d.total).toBe(520);
+      expect(stats1d.daily.length).toBe(24);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -123,6 +123,9 @@ export interface Messages {
   };
   playground: { command: string; prompt: string; run: string };
   emptyAudit: string;
+  showingCount: (shown: number, total: number) => string;
+  loadMore: string;
+  showAll: string;
 }
 
 export const dict: Record<Lang, Messages> = {
@@ -144,7 +147,7 @@ export const dict: Record<Lang, Messages> = {
     hero: {
       title: "安全审核概览",
       sub: "展示本机已启用 Agent 在执行前、输出扫描与指令巡检中的真实判定记录。",
-      unit: (d) => `次审核 · 近 ${d} 天`,
+      unit: (d) => (d === 1 ? "次审核 · 今天" : `次审核 · 近 ${d} 天`),
       days7: "7 天",
       days30: "30 天",
       today: "今天",
@@ -256,6 +259,9 @@ export const dict: Record<Lang, Messages> = {
     },
     playground: { command: "命令或工具参数", prompt: "模拟用户指令（可选）", run: "立即评估" },
     emptyAudit: "暂无匹配的审计记录",
+    showingCount: (shown, total) => `已显示 ${shown} / 共 ${total} 条`,
+    loadMore: "加载更多",
+    showAll: "显示全部",
   },
   "zh-Hant": {
     tabs: { observe: "觀測", settings: "設定" },
@@ -275,7 +281,7 @@ export const dict: Record<Lang, Messages> = {
     hero: {
       title: "安全審核概覽",
       sub: "呈現本機已啟用 Agent 在執行前、輸出掃描與指令巡檢中的真實判定記錄。",
-      unit: (d) => `次審核 · 近 ${d} 天`,
+      unit: (d) => (d === 1 ? "次審核 · 今天" : `次審核 · 近 ${d} 天`),
       days7: "7 天",
       days30: "30 天",
       today: "今天",
@@ -387,6 +393,9 @@ export const dict: Record<Lang, Messages> = {
     },
     playground: { command: "指令或工具參數", prompt: "模擬使用者指令（選填）", run: "立即評估" },
     emptyAudit: "尚無符合條件的稽核記錄",
+    showingCount: (shown, total) => `已顯示 ${shown} / 共 ${total} 筆`,
+    loadMore: "載入更多",
+    showAll: "顯示全部",
   },
   en: {
     tabs: { observe: "Insights", settings: "Settings" },
@@ -406,7 +415,7 @@ export const dict: Record<Lang, Messages> = {
     hero: {
       title: "Guard Overview",
       sub: "Live decisions across enabled agents for pre-execution, output scans, and instruction sweeps.",
-      unit: (d) => `audits · last ${d}d`,
+      unit: (d) => (d === 1 ? "audits · today" : `audits · last ${d}d`),
       days7: "7d",
       days30: "30d",
       today: "Today",
@@ -518,6 +527,9 @@ export const dict: Record<Lang, Messages> = {
     },
     playground: { command: "Command or tool input", prompt: "Simulated user prompt (optional)", run: "Evaluate" },
     emptyAudit: "No matching audit records",
+    showingCount: (shown, total) => `Showing ${shown} of ${total}`,
+    loadMore: "Load more",
+    showAll: "Show all",
   },
   ja: {
     tabs: { observe: "インサイト", settings: "設定" },
@@ -537,7 +549,7 @@ export const dict: Record<Lang, Messages> = {
     hero: {
       title: "監査サマリー",
       sub: "有効な Agent の実行前チェック・出力検査・指示巡回の判定履歴を表示します。",
-      unit: (d) => `件の監査 · 過去 ${d} 日`,
+      unit: (d) => (d === 1 ? "件の監査 · 今日" : `件の監査 · 過去 ${d} 日`),
       days7: "7 日",
       days30: "30 日",
       today: "今日",
@@ -649,5 +661,8 @@ export const dict: Record<Lang, Messages> = {
     },
     playground: { command: "コマンドまたはツール引数", prompt: "模擬ユーザー指示（任意）", run: "評価する" },
     emptyAudit: "一致する監査ログはありません",
+    showingCount: (shown, total) => `${total} 件中 ${shown} 件を表示`,
+    loadMore: "さらに読み込む",
+    showAll: "すべて表示",
   },
 };

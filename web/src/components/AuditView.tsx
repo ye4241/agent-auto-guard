@@ -9,11 +9,14 @@ import { SessionsView } from "./SessionsView.tsx";
 interface Props {
   t: Messages;
   lang: Lang;
-  statsDays: 7 | 30;
-  onStatsDaysChange: (days: 7 | 30) => void;
+  statsDays: 1 | 7 | 30;
+  onStatsDaysChange: (days: 1 | 7 | 30) => void;
   stats: StatsResponse | null;
   records: AuditRecord[];
+  totalRecords: number;
   sessions: SessionSummary[];
+  onLoadMore: () => void;
+  onShowAll: () => void;
   thresholds: Thresholds | undefined;
   agentFilter: string;
   stageFilter: string;
@@ -77,6 +80,13 @@ export function AuditView(props: Props) {
             <div className="segmented sm" role="group" aria-label="Window">
               <button
                 type="button"
+                className={props.statsDays === 1 ? "active" : ""}
+                onClick={() => props.onStatsDaysChange(1)}
+              >
+                {t.hero.today}
+              </button>
+              <button
+                type="button"
                 className={props.statsDays === 7 ? "active" : ""}
                 onClick={() => props.onStatsDaysChange(7)}
               >
@@ -122,17 +132,17 @@ export function AuditView(props: Props) {
                   className="msk-ctip"
                   style={{ left: `${((hoverDay.idx + 0.5) / Math.max(1, daily.length)) * 100}%` }}
                 >
-                  {hoverDay.stat.date.slice(5)} · {hoverDay.stat.total}
+                  {formatBucket(hoverDay.stat.date)} · {hoverDay.stat.total}
                 </div>
               )}
               <div className={`msk-bars ${daily.length > 14 ? "many" : ""}`}>
                 {daily.map((d, idx) => {
-                  const isToday = idx === daily.length - 1;
+                  const isNow = props.statsDays === 1 ? idx === new Date().getHours() : idx === daily.length - 1;
                   const pct = d.total > 0 ? Math.max(14, Math.round((d.total / maxDayTotal) * 100)) : 0;
                   return (
                     <div
                       key={d.date}
-                      className={`msk-day ${isToday ? "now" : ""} ${d.total === 0 ? "zero" : ""}`}
+                      className={`msk-day ${isNow ? "now" : ""} ${d.total === 0 ? "zero" : ""}`}
                       onMouseEnter={() => setHoverDay({ idx, stat: d })}
                     >
                       <i style={d.total > 0 ? { height: `${pct}%` } : undefined} />
@@ -142,8 +152,8 @@ export function AuditView(props: Props) {
               </div>
               {daily.length > 0 && (
                 <div className="msk-axis">
-                  <span>{daily[0]?.date.slice(5)}</span>
-                  <span>{t.hero.today}</span>
+                  <span>{formatBucket(daily[0]?.date ?? "")}</span>
+                  <span>{props.statsDays === 1 ? formatBucket(daily[daily.length - 1]?.date ?? "") : t.hero.today}</span>
                 </div>
               )}
             </div>
@@ -425,8 +435,36 @@ export function AuditView(props: Props) {
           </div>
         ))
       )}
+
+      {viewMode === "records" && props.totalRecords > records.length && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: "10px 4px 4px",
+          }}
+        >
+          <span className="muted" style={{ fontSize: 12 }}>
+            {t.showingCount(records.length, props.totalRecords)}
+          </span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn-sm" onClick={props.onLoadMore}>
+              {t.loadMore}
+            </button>
+            <button type="button" className="btn-sm" onClick={props.onShowAll}>
+              {t.showAll}
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
+}
+
+function formatBucket(date: string): string {
+  return date.length === 10 && date[4] === "-" ? date.slice(5) : date;
 }
 
 function ScoreBar({

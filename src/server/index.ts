@@ -195,6 +195,9 @@ async function handleApi(
   }
 
   if (url.pathname === "/api/audit" && req.method === "GET") {
+    const rawLimit = url.searchParams.get("limit");
+    const parsedLimit = rawLimit !== null && rawLimit !== "" ? Number(rawLimit) : 150;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit >= 0 ? parsedLimit : 150;
     return jsonResponse(
       listAuditRecords(dataDir, {
         agent: url.searchParams.get("agent") || undefined,
@@ -204,7 +207,7 @@ async function handleApi(
         sessionId: url.searchParams.get("sessionId") || undefined,
         q: url.searchParams.get("q") || undefined,
         days: Number(url.searchParams.get("days") || 30),
-        limit: Number(url.searchParams.get("limit") || 100),
+        limit,
         offset: Number(url.searchParams.get("offset") || 0),
       }),
       200,

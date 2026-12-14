@@ -19,10 +19,12 @@ export function App() {
   const embedded = isEmbeddedInMagpie();
   const [lang, setLang] = useState<Lang>(() => normalizeLang(getBoot().lang || navigator.language || "zh-Hans"));
   const [tab, setTab] = useState<Tab>("observe");
-  const [statsDays, setStatsDays] = useState<7 | 30>(7);
+  const [statsDays, setStatsDays] = useState<1 | 7 | 30>(1);
   const [live, setLive] = useState(false);
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [records, setRecords] = useState<AuditRecord[]>([]);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [listLimit, setListLimit] = useState(150);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [cfg, setCfg] = useState<ConfigResponse | null>(null);
 
@@ -58,7 +60,7 @@ export function App() {
   }, [embedded]);
 
   const loadAll = useCallback(async () => {
-    const params = new URLSearchParams({ days: String(statsDays), limit: "150" });
+    const params = new URLSearchParams({ days: String(statsDays), limit: String(listLimit) });
     if (agentFilter) params.set("agent", agentFilter);
     if (stageFilter) params.set("stage", stageFilter);
     if (decisionFilter) params.set("decision", decisionFilter);
@@ -67,14 +69,19 @@ export function App() {
 
     const [st, au, se, cf] = await Promise.all([
       apiFetch<StatsResponse>(`./api/stats?days=${statsDays}`),
-      apiFetch<{ records: AuditRecord[] }>(`./api/audit?${params}`),
+      apiFetch<{ records: AuditRecord[]; total: number }>(`./api/audit?${params}`),
       apiFetch<{ sessions: SessionSummary[] }>(`./api/sessions?days=${statsDays}`),
       apiFetch<ConfigResponse>("./api/config"),
     ]);
     setStats(st);
     setRecords(au.records);
+    setTotalRecords(au.total);
     setSessions(se.sessions);
     setCfg(cf);
+  }, [statsDays, listLimit, agentFilter, stageFilter, decisionFilter, sessionFilter, search]);
+
+  useEffect(() => {
+    setListLimit(150);
   }, [statsDays, agentFilter, stageFilter, decisionFilter, sessionFilter, search]);
 
   const loadAllRef = useRef(loadAll);
@@ -137,7 +144,10 @@ export function App() {
           onStatsDaysChange={setStatsDays}
           stats={stats}
           records={records}
+          totalRecords={totalRecords}
           sessions={sessions}
+          onLoadMore={() => setListLimit((n) => (n > 0 ? n + 200 : 0))}
+          onShowAll={() => setListLimit(0)}
           thresholds={cfg?.effective.thresholds}
           agentFilter={agentFilter}
           stageFilter={stageFilter}
