@@ -106,6 +106,78 @@ describe("core config & policy", () => {
     }
   });
 
+  test("readTranscript/buildContext ignores agy GENERIC tool output, cleans USER_REQUEST, and inherits parent prompts for subagents", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mg-agy-ctx-"));
+    try {
+      const parentId = "1377d445-e7b5-4e72-928f-982c6ca95123";
+      rememberInSession(dir, parentId, "prompts", { text: "帮我停用卸载 paseo" });
+      rememberInSession(dir, parentId, "prompts", { text: "确认，多 agent 并行" });
+
+      const mainTranscript = join(dir, "main.jsonl");
+      writeFileSync(
+        mainTranscript,
+        [
+          JSON.stringify({
+            type: "USER_INPUT",
+            source: "USER_EXPLICIT",
+            content:
+              "<USER_REQUEST>\n优化一下，用 main 分支\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-12-14\n</ADDITIONAL_METADATA>",
+          }),
+          JSON.stringify({
+            type: "PLANNER_RESPONSE",
+            source: "MODEL",
+            thinking: "Switch to main and remove obsolete patch file",
+            tool_calls: [{ name: "run_command" }],
+          }),
+          JSON.stringify({
+            type: "GENERIC",
+            source: "MODEL",
+            content: "Created At: 2026-12-14\nCommand exited with code 0\nOK",
+          }),
+        ].join("\n") + "\n",
+      );
+
+      const mainCtx = buildContext({
+        dataDir: dir,
+        sessionId: "main-s1",
+        transcriptPath: mainTranscript,
+        lastUserInput: "优化一下，用 main 分支",
+      });
+      expect(mainCtx?.user_recent_messages).toEqual(["优化一下，用 main 分支"]);
+      expect(mainCtx?.assistant_intent).toBe("Switch to main and remove obsolete patch file");
+
+      const subTranscript = join(dir, "sub.jsonl");
+      writeFileSync(
+        subTranscript,
+        [
+          JSON.stringify({
+            type: "SYSTEM_MESSAGE",
+            source: "SYSTEM",
+            content:
+              "The following is a <SYSTEM_MESSAGE>\n<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-14T00:48:26Z sender=" +
+              parentId +
+              " priority=MESSAGE_PRIORITY_HIGH content=清理远端 paseo 转发入口\n</SYSTEM_MESSAGE>",
+          }),
+          JSON.stringify({
+            type: "GENERIC",
+            source: "MODEL",
+            content: "Command exited with code 0",
+          }),
+        ].join("\n") + "\n",
+      );
+
+      const subCtx = buildContext({
+        dataDir: dir,
+        sessionId: "sub-s1",
+        transcriptPath: subTranscript,
+      });
+      expect(subCtx?.user_recent_messages).toEqual(["帮我停用卸载 paseo", "确认，多 agent 并行"]);
+      expect(subCtx?.assistant_intent).toBe("清理远端 paseo 转发入口");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("shell secret fallback loads JEV_BASE_API_KEY from .zshenv.secret", () => {
     const dir = mkdtempSync(join(tmpdir(), "mg-sec-"));
     try {

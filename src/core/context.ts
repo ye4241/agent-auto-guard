@@ -14,8 +14,29 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
-export function readTranscript(path: string): { user: string[]; assistant: string[] } {
-  const out = { user: [] as string[], assistant: [] as string[] };
+export function cleanUserText(text: string): string {
+  const reqMatch = text.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/);
+  if (reqMatch) return reqMatch[1].trim();
+  return text
+    .replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/g, "")
+    .replace(/<USER_SETTINGS_CHANGE>[\s\S]*?<\/USER_SETTINGS_CHANGE>/g, "")
+    .trim();
+}
+
+function parseSubagentSystemMessage(text: string): { parentSessionId?: string; task?: string } | undefined {
+  if (!text.includes("<SYSTEM_MESSAGE>")) return undefined;
+  const senderMatch = text.match(/\bsender=([0-9a-f-]{8,})\b/i);
+  const contentIdx = text.indexOf("content=");
+  const task = contentIdx >= 0 ? text.slice(contentIdx + "content=".length).replace(/<\/SYSTEM_MESSAGE>[\s\S]*$/, "").trim() : undefined;
+  if (!senderMatch && !task) return undefined;
+  return {
+    parentSessionId: senderMatch?.[1],
+    task: task || undefined,
+  };
+}
+
+export function readTranscript(path: string): { user: string[]; assistant: string[]; parentSessionId?: string } {
+  const out: { user: string[]; assistant: string[]; parentSessionId?: string } = { user: [], assistant: [] };
   let raw: string;
   let partial: boolean;
   try {
@@ -44,12 +65,29 @@ export function readTranscript(path: string): { user: string[]; assistant: strin
     const msg = rec.message as Record<string, unknown> | undefined;
     const role = (msg?.role ?? rec.type ?? rec.role) as string | undefined;
     const content = msg?.content ?? rec.content;
-    const text = textOf(content);
-    if (!text) continue;
+
+    if (rec.type === "SYSTEM_MESSAGE" && rec.source === "SYSTEM") {
+      const parsed = parseSubagentSystemMessage(textOf(content));
+      if (parsed?.parentSessionId && !out.parentSessionId) out.parentSessionId = parsed.parentSessionId;
+      if (parsed?.task) out.assistant.push(parsed.task);
+      continue;
+    }
+
     const isUser = role === "user" || rec.type === "USER_INPUT" || rec.source === "USER_EXPLICIT";
-    const isAssistant = role === "assistant" || rec.type === "PLANNER_RESPONSE" || rec.source === "MODEL";
-    if (isUser) out.user.push(text);
-    else if (isAssistant) out.assistant.push(text);
+    const isAssistant = role === "assistant" || rec.type === "PLANNER_RESPONSE";
+    if (!isUser && !isAssistant) continue;
+
+    let text = textOf(content);
+    if (!text && rec.type === "PLANNER_RESPONSE" && typeof rec.thinking === "string") {
+      text = rec.thinking.trim();
+    }
+    if (!text) continue;
+    if (isUser) {
+      const cleaned = cleanUserText(text);
+      if (cleaned) out.user.push(cleaned);
+    } else if (isAssistant) {
+      out.assistant.push(text);
+    }
   }
   return out;
 }
@@ -81,6 +119,10 @@ export function buildContext(params: {
     intents = [...intents, ...params.messages.filter((m) => m.role === "assistant").map((m) => m.text)];
   } else if (params.transcriptPath) {
     const t = readTranscript(params.transcriptPath);
+    if (!prompts.length && !t.user.length && t.parentSessionId && t.parentSessionId !== params.sessionId) {
+      const parent = readSession(params.dataDir, t.parentSessionId);
+      prompts = [...parent.prompts.map((p) => p.text)];
+    }
     prompts = [...prompts, ...t.user];
     intents = [...intents, ...t.assistant];
   }
@@ -90,7 +132,7 @@ export function buildContext(params: {
   if (params.intent) intents.push(params.intent);
 
   const ctx: BuiltContext = {};
-  const userMsgs = dedupeAdjacent(prompts).slice(-4).map(clip);
+  const userMsgs = dedupeAdjacent(prompts.map(cleanUserText).filter(Boolean)).slice(-4).map(clip);
   if (userMsgs.length) ctx.user_recent_messages = userMsgs;
 
   const lastIntent = clip(intents.at(-1) ?? "");

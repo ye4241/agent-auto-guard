@@ -19,16 +19,35 @@ interface PiExtensionApi {
   on: (event: string, handler: (event: Record<string, unknown>, ctx: PiContext) => Promise<unknown> | unknown) => void;
 }
 
-function messagesFromEntries(entries: Array<Record<string, unknown>> | undefined) {
-  const out: Array<{ role: string; text: string }> = [];
+function messageText(content: unknown, allowThinking = false): string {
+  if (typeof content === "string") return content.trim();
+  if (!Array.isArray(content)) return "";
+  const texts = content
+    .filter((b): b is { type: string; text: string } => b?.type === "text" && typeof b.text === "string")
+    .map((b) => b.text.trim())
+    .filter(Boolean);
+  if (texts.length) return texts.join("\n");
+  if (!allowThinking) return "";
+  return content
+    .filter((b): b is { type: string; thinking: string } => b?.type === "thinking" && typeof b.thinking === "string")
+    .map((b) => b.thinking.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+export function messagesFromEntries(entries: Array<Record<string, unknown>> | undefined) {
+  const users: Array<{ role: string; text: string }> = [];
+  const assistants: Array<{ role: string; text: string }> = [];
   for (const e of entries ?? []) {
     const m = (e.message as Record<string, unknown> | undefined) ?? e;
     const role = m.role as string | undefined;
     if (role !== "user" && role !== "assistant") continue;
-    const text = collectText(m.content);
-    if (text) out.push({ role, text });
+    const text = messageText(m.content, role === "assistant");
+    if (!text) continue;
+    if (role === "user") users.push({ role, text });
+    else assistants.push({ role, text });
   }
-  return out.slice(-8);
+  return [...users.slice(-4), ...assistants.slice(-4)];
 }
 
 export default function magpieGuardPiExtension(pi: PiExtensionApi): void {

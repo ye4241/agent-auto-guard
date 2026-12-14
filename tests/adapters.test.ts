@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { handleAgyHook } from "../src/adapters/agy.ts";
 import { handleClaudeHook } from "../src/adapters/claude.ts";
+import { messagesFromEntries } from "../src/adapters/pi.ts";
 import { listAuditRecords, writePersistedConfig } from "../src/core/index.ts";
 
 const mockFetch: typeof fetch = (async (_url, init) => {
@@ -146,5 +147,26 @@ describe("multi-agent adapters", () => {
     } finally {
       rmSync(dataDir, { recursive: true, force: true });
     }
+  });
+
+  test("pi messagesFromEntries retains user messages across long tool loops and excludes toolCall blobs", () => {
+    const entries: Array<Record<string, unknown>> = [
+      { message: { role: "user", content: "排查 shadow_root 卡顿并写临时脚本验证" } },
+      ...Array.from({ length: 10 }, (_, i) => ({
+        message: {
+          role: "assistant",
+          content: [
+            ...(i === 9 ? [{ type: "text", text: "Write /tmp/cf_probe3.py to verify JS walk" }] : []),
+            { type: "toolCall", id: `call_${i}`, name: "bash", arguments: { command: `echo step ${i}` } },
+          ],
+        },
+      })),
+    ];
+
+    const msgs = messagesFromEntries(entries);
+    const users = msgs.filter((m) => m.role === "user").map((m) => m.text);
+    const assistants = msgs.filter((m) => m.role === "assistant").map((m) => m.text);
+    expect(users).toEqual(["排查 shadow_root 卡顿并写临时脚本验证"]);
+    expect(assistants).toEqual(["Write /tmp/cf_probe3.py to verify JS walk"]);
   });
 });
