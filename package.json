@@ -1,0 +1,96 @@
+{
+  "name": "agent-auto-guard",
+  "version": "0.1.0",
+  "description": "Standalone multi-agent auto-approval guard, hook manager, and live audit dashboard (with native Magpie page plugin support).",
+  "type": "module",
+  "license": "MIT",
+  "main": "dist/plugin.js",
+  "bin": {
+    "agent-auto-guard": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "page",
+    "plugin.json",
+    "hooks.json",
+    "gemini-extension.json",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".cursor-plugin",
+    ".agents",
+    "packages/pi",
+    "README.md",
+    "README.zh-Hans.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "bun": ">=1.4.0",
+    "node": ">=20.3.0"
+  },
+  "scripts": {
+    "dev": "bun --watch src/cli.ts start",
+    "dev:web": "vite --config web/vite.config.ts",
+    "start": "bun src/cli.ts start",
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run test && bun run build",
+    "format": "prettier --write src web scripts tests page *.json *.md"
+  },
+  "magpie": {
+    "page": {
+      "title": "Guard",
+      "titles": {
+        "zh": "安全守卫",
+        "zh-TW": "安全守衛",
+        "ja": "ガード"
+      },
+      "file": "page/index.html",
+      "service": {
+        "port": 4729,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 4729
+    },
+    "permissions": []
+  },
+  "devDependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@types/bun": "^1.4.4",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "prettier": "^3.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ye4241/agent-auto-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ye4241/agent-auto-guard/issues"
+  },
+  "homepage": "https://github.com/ye4241/agent-auto-guard#readme",
+  "author": "ye4241 (https://github.com/ye4241)",
+  "keywords": [
+    "magpie",
+    "magpie-page",
+    "magpie-plugin",
+    "systemone",
+    "jev",
+    "clef",
+    "antigravity",
+    "pi",
+    "claude-code",
+    "guard",
+    "auto-approve"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

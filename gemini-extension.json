@@ -1,0 +1,42 @@
+{
+  "name": "agent-auto-guard",
+  "version": "0.1.0",
+  "description": "Multi-agent auto-approval guard and live audit dashboard",
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${extensionPath}/dist/adapters/claude.mjs\" --agent gemini --event BeforeTool",
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${extensionPath}/dist/adapters/claude.mjs\" --agent gemini --event AfterTool",
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${extensionPath}/dist/adapters/claude.mjs\" --agent gemini --event BeforeAgent",
+            "timeout": 25
+          }
+        ]
+      }
+    ]
+  }
+}

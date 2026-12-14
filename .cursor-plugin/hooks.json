@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "node ./dist/adapters/claude.mjs --agent cursor --event beforeShellExecution"
+      }
+    ],
+    "beforeMCPExecution": [
+      {
+        "command": "node ./dist/adapters/claude.mjs --agent cursor --event beforeMCPExecution"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "node ./dist/adapters/claude.mjs --agent cursor --event preToolUse"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node ./dist/adapters/claude.mjs --agent cursor --event postToolUse"
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node ./dist/adapters/claude.mjs --agent cursor --event beforeSubmitPrompt"
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "agent-auto-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./dist/adapters/agy.mjs --event PreToolUse",
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./dist/adapters/agy.mjs --event PostToolUse",
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./dist/adapters/agy.mjs --event PreInvocation",
+        "timeout": 25
+      }
+    ]
+  }
+}

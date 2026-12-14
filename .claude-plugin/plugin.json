@@ -1,0 +1,10 @@
+{
+  "name": "agent-auto-guard",
+  "version": "0.1.0",
+  "description": "Multi-agent auto-approval guard and live audit dashboard",
+  "author": {
+    "name": "ye4241"
+  },
+  "license": "MIT",
+  "hooks": "./.claude-plugin/hooks/hooks.json"
+}

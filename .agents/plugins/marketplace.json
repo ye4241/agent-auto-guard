@@ -1,0 +1,18 @@
+{
+  "name": "agent-auto-guard",
+  "interface": {
+    "displayName": "Agent Auto Guard"
+  },
+  "plugins": [
+    {
+      "name": "agent-auto-guard",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      }
+    }
+  ]
+}
