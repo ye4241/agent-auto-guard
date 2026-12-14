@@ -18,9 +18,12 @@
 ### 1. 独立 CLI / Web 看板
 
 ```bash
-bun install
-bun run build
-bun start       # 在 http://127.0.0.1:4729/ 启动本地看板
+# 直接通过 npm 运行
+npx agent-auto-guard start      # 或 bunx agent-auto-guard start
+
+# 或全局安装
+npm install -g agent-auto-guard
+agent-auto-guard start          # 在 http://127.0.0.1:4729/ 启动本地看板
 ```
 
 启动后在页面右上角进入 **设置 ›**，按需开启你本机安装的 Agent 即可自动接入。
@@ -32,15 +35,17 @@ bun start       # 在 http://127.0.0.1:4729/ 启动本地看板
 # 从 npm 安装
 magpie plugin add agent-auto-guard
 
-# 本地开发路径
+# 或从本地源码目录安装
 magpie plugin add /path/to/agent-auto-guard
 ```
 
 #### Antigravity (`agy`)
 ```bash
-agy plugin install /path/to/agent-auto-guard
-# 远程安装（推送 GitHub 后）
+# 从 GitHub 安装
 agy plugin install https://github.com/ye4241/agent-auto-guard
+
+# 或从本地源码目录安装
+agy plugin install /path/to/agent-auto-guard
 ```
 
 #### Pi (`pi`)

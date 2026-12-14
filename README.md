@@ -18,9 +18,12 @@ Supports any System One–compatible decision model (**Jev**, **Clef**, **Clef-F
 ### 1. Standalone CLI / Web UI
 
 ```bash
-bun install
-bun run build
-bun start       # opens local dashboard on http://127.0.0.1:4729/
+# Run directly from npm
+npx agent-auto-guard start      # or: bunx agent-auto-guard start
+
+# Or install globally
+npm install -g agent-auto-guard
+agent-auto-guard start          # opens local dashboard on http://127.0.0.1:4729/
 ```
 
 Once running, open **Settings** in the UI to toggle any installed agent on or off — `agent-auto-guard` automatically wires or removes its hook/extension.
@@ -29,18 +32,20 @@ Once running, open **Settings** in the UI to toggle any installed agent on or of
 
 #### Magpie
 ```bash
-# Local development path
-magpie plugin add /path/to/agent-auto-guard
-
-# After publishing to npm / GitHub
+# Install from npm
 magpie plugin add agent-auto-guard
+
+# Or from a local checkout
+magpie plugin add /path/to/agent-auto-guard
 ```
 
 #### Antigravity (`agy`)
 ```bash
-agy plugin install /path/to/agent-auto-guard
-# Remote (after publishing)
+# Install from GitHub
 agy plugin install https://github.com/ye4241/agent-auto-guard
+
+# Or from a local checkout
+agy plugin install /path/to/agent-auto-guard
 ```
 
 #### Pi (`pi`)
