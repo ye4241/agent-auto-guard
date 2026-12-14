@@ -46,7 +46,7 @@ export function AuditView(props: Props) {
     denyScore: 2.5,
     askScore: 1.5,
     askP: 0.75,
-    userP: 0.85,
+    userP: 0.7,
     untrustedP: 0.7,
     injectP: 0.6,
     skillP: 0.8,
