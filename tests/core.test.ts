@@ -151,6 +151,16 @@ describe("core config & policy", () => {
             source: "MODEL",
             content: "Created At: 2026-12-14\nCommand exited with code 0\nOK",
           }),
+          JSON.stringify({
+            type: "SYSTEM_MESSAGE",
+            source: "SYSTEM",
+            content:
+              "The following is a <SYSTEM_MESSAGE>\n<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-15T08:51:10Z sender=" +
+              parentId +
+              '/task-645 priority=MESSAGE_PRIORITY_HIGH content=Task id "' +
+              parentId +
+              '/task-645" finished with result:\nCommand exited with code 0\n</SYSTEM_MESSAGE>',
+          }),
         ].join("\n") + "\n",
       );
 

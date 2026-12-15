@@ -25,13 +25,22 @@ export function cleanUserText(text: string): string {
 
 function parseSubagentSystemMessage(text: string): { parentSessionId?: string; task?: string } | undefined {
   if (!text.includes("<SYSTEM_MESSAGE>")) return undefined;
-  const senderMatch = text.match(/\bsender=([0-9a-f-]{8,})\b/i);
+  const senderMatch = text.match(/\bsender=([^\s]+)/i);
+  const rawSender = senderMatch?.[1];
+  // Background task / timer notifications use sender="<convId>/task-<n>" — never treat them as subagent tasks.
+  if (!rawSender || rawSender.includes("/") || !/^[0-9a-f-]{8,}$/i.test(rawSender)) return undefined;
   const contentIdx = text.indexOf("content=");
-  const task = contentIdx >= 0 ? text.slice(contentIdx + "content=".length).replace(/<\/SYSTEM_MESSAGE>[\s\S]*$/, "").trim() : undefined;
-  if (!senderMatch && !task) return undefined;
+  const task =
+    contentIdx >= 0
+      ? text
+          .slice(contentIdx + "content=".length)
+          .replace(/<\/SYSTEM_MESSAGE>[\s\S]*$/, "")
+          .trim()
+      : undefined;
+  if (!task || /^Task id "/.test(task) || /^\[Notice\]\s/.test(task)) return undefined;
   return {
-    parentSessionId: senderMatch?.[1],
-    task: task || undefined,
+    parentSessionId: rawSender,
+    task,
   };
 }
 
@@ -67,9 +76,11 @@ export function readTranscript(path: string): { user: string[]; assistant: strin
     const content = msg?.content ?? rec.content;
 
     if (rec.type === "SYSTEM_MESSAGE" && rec.source === "SYSTEM") {
-      const parsed = parseSubagentSystemMessage(textOf(content));
-      if (parsed?.parentSessionId && !out.parentSessionId) out.parentSessionId = parsed.parentSessionId;
-      if (parsed?.task) out.assistant.push(parsed.task);
+      if (!out.user.length && !out.parentSessionId) {
+        const parsed = parseSubagentSystemMessage(textOf(content));
+        if (parsed?.parentSessionId) out.parentSessionId = parsed.parentSessionId;
+        if (parsed?.task) out.assistant.push(parsed.task);
+      }
       continue;
     }
 
@@ -86,7 +97,7 @@ export function readTranscript(path: string): { user: string[]; assistant: strin
       const cleaned = cleanUserText(text);
       if (cleaned) out.user.push(cleaned);
     } else if (isAssistant) {
-      out.assistant.push(text);
+      if (!/^\[Notice\]\s/.test(text)) out.assistant.push(text);
     }
   }
   return out;
