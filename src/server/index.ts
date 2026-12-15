@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, watch, writeFileSync, type FSWatcher } from "node:fs";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { runPreToolGuard } from "../adapters/runner.ts";
@@ -68,6 +68,14 @@ function deriveApiToken(dataDir: string): string {
   return createHmac("sha256", getOrCreateInstallKey(dataDir))
     .update(`${PROTOCOL_VERSION}:api-token`)
     .digest("hex");
+}
+
+function uiBuildHash(uiDir: string): string {
+  try {
+    return createHash("sha256").update(readFileSync(join(uiDir, "index.html"), "utf8")).digest("hex").slice(0, 12);
+  } catch {
+    return "dev";
+  }
 }
 
 function tokenMatches(provided: string, expected: string): boolean {
@@ -332,6 +340,7 @@ async function serveUi(url: URL, host: string, uiDir: string, token: string): Pr
       token,
       theme: url.searchParams.get("theme") || "",
       lang: url.searchParams.get("lang") || "",
+      build: uiBuildHash(uiDir),
     }).replaceAll("<", "\\u003c");
     const nonce = randomBytes(16).toString("base64");
     html = html.replace("</head>", `<script nonce="${nonce}">window.__AGENT_AUTO_GUARD__=${bootPayload}</script></head>`);
@@ -396,7 +405,13 @@ export async function startGuardServer(opts: ServerOptions = {}) {
 
       if (url.pathname === "/_guard/health" && req.method === "GET") {
         digest ||= healthDigest(dataDir, srv.port ?? port);
-        return jsonResponse({ app: "agent-auto-guard", protocol: PROTOCOL_VERSION, configuration: digest, port: srv.port });
+        return jsonResponse({
+          app: "agent-auto-guard",
+          protocol: PROTOCOL_VERSION,
+          configuration: digest,
+          port: srv.port,
+          build: uiBuildHash(uiDir),
+        });
       }
 
       if (url.pathname.startsWith("/api/")) {

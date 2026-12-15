@@ -105,6 +105,17 @@ export function App() {
       next.onopen = () => {
         attempt = 0;
         setLive(true);
+        const currentBuild = getBoot().build;
+        if (currentBuild) {
+          fetch("./_guard/health", { cache: "no-store" })
+            .then((r) => (r.ok ? (r.json() as Promise<{ build?: string }>) : null))
+            .then((h) => {
+              if (h?.build && h.build !== currentBuild) {
+                window.location.reload();
+              }
+            })
+            .catch(() => {});
+        }
         loadAllRef.current().catch(() => {});
       };
       next.onerror = () => {

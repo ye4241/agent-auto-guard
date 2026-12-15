@@ -4,6 +4,7 @@ declare global {
       token?: string;
       theme?: string;
       lang?: string;
+      build?: string;
     };
   }
 }
