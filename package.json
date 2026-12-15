@@ -1,6 +1,6 @@
 {
   "name": "agent-auto-guard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Standalone multi-agent auto-approval guard, hook manager, and live audit dashboard (with native Magpie page plugin support).",
   "type": "module",
   "license": "MIT",
