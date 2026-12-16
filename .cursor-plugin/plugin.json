@@ -1,6 +1,6 @@
 {
   "name": "agent-auto-guard",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Multi-agent auto-approval guard and live audit dashboard",
   "author": {
     "name": "ye4241"
