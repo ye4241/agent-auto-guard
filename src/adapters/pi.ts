@@ -47,7 +47,7 @@ export function messagesFromEntries(entries: Array<Record<string, unknown>> | un
     if (role === "user") users.push({ role, text });
     else assistants.push({ role, text });
   }
-  return [...users.slice(-4), ...assistants.slice(-4)];
+  return [...users.slice(-8), ...assistants.slice(-4)];
 }
 
 export default function magpieGuardPiExtension(pi: PiExtensionApi): void {

@@ -173,6 +173,28 @@ describe("core config & policy", () => {
       expect(mainCtx?.user_recent_messages).toEqual(["优化一下，用 main 分支"]);
       expect(mainCtx?.assistant_intent).toBe("Switch to main and remove obsolete patch file");
 
+      // Session prompts overlapping with transcript should not produce [A, B, A, B] duplicates
+      rememberInSession(dir, "dup-s1", "prompts", { text: "msg A" });
+      rememberInSession(dir, "dup-s1", "prompts", { text: "msg B" });
+      const dupTranscript = join(dir, "dup.jsonl");
+      writeFileSync(
+        dupTranscript,
+        [
+          JSON.stringify({ type: "USER_INPUT", source: "USER_EXPLICIT", content: "msg A" }),
+          JSON.stringify({ type: "PLANNER_RESPONSE", source: "MODEL", thinking: "Plan step 1" }),
+          JSON.stringify({ type: "USER_INPUT", source: "USER_EXPLICIT", content: "msg B" }),
+          JSON.stringify({ type: "PLANNER_RESPONSE", source: "MODEL", thinking: "Plan step 2" }),
+        ].join("\n") + "\n",
+      );
+      const dupCtx = buildContext({
+        dataDir: dir,
+        sessionId: "dup-s1",
+        transcriptPath: dupTranscript,
+        lastUserInput: "msg B",
+      });
+      expect(dupCtx?.user_recent_messages).toEqual(["msg A", "msg B"]);
+      expect(dupCtx?.assistant_intent).toBe("Plan step 1\n\nPlan step 2");
+
       const subTranscript = join(dir, "sub.jsonl");
       writeFileSync(
         subTranscript,

@@ -1,8 +1,8 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { readSession } from "./storage.ts";
 
-const TAIL_BYTES = 256 * 1024;
-const MAX_TEXT = 700;
+const TAIL_BYTES = 1024 * 1024;
+const MAX_TEXT = 1000;
 
 function textOf(content: unknown): string {
   if (typeof content === "string") return content.trim();
@@ -126,31 +126,35 @@ export function buildContext(params: {
   let intents = s.intents.map((i) => i.text);
 
   if (params.messages?.length) {
-    prompts = [...prompts, ...params.messages.filter((m) => m.role === "user").map((m) => m.text)];
-    intents = [...intents, ...params.messages.filter((m) => m.role === "assistant").map((m) => m.text)];
+    const msgUsers = params.messages.filter((m) => m.role === "user").map((m) => m.text);
+    const msgAssistants = params.messages.filter((m) => m.role === "assistant").map((m) => m.text);
+    if (msgUsers.length) prompts = msgUsers;
+    if (msgAssistants.length) intents = msgAssistants;
   } else if (params.transcriptPath) {
     const t = readTranscript(params.transcriptPath);
-    if (!prompts.length && !t.user.length && t.parentSessionId && t.parentSessionId !== params.sessionId) {
+    if (t.user.length) {
+      prompts = t.user;
+    } else if (!prompts.length && t.parentSessionId && t.parentSessionId !== params.sessionId) {
       const parent = readSession(params.dataDir, t.parentSessionId);
       prompts = [...parent.prompts.map((p) => p.text)];
     }
-    prompts = [...prompts, ...t.user];
-    intents = [...intents, ...t.assistant];
+    if (t.assistant.length) intents = t.assistant;
   }
   if (typeof params.lastUserInput === "string" && params.lastUserInput.trim()) {
-    prompts.push(params.lastUserInput.trim());
+    prompts = [...prompts, params.lastUserInput.trim()];
   }
-  if (params.intent) intents.push(params.intent);
+  if (params.intent) intents = [...intents, params.intent];
 
   const ctx: BuiltContext = {};
-  const userMsgs = dedupeAdjacent(prompts.map(cleanUserText).filter(Boolean)).slice(-4).map(clip);
+  const userMsgs = dedupeAdjacent(prompts.map(cleanUserText).filter(Boolean)).slice(-8).map(clip);
   if (userMsgs.length) ctx.user_recent_messages = userMsgs;
 
-  const lastIntent = clip(intents.at(-1) ?? "");
+  const recentIntents = dedupeAdjacent(intents.map((i) => i.trim()).filter(Boolean)).slice(-2);
+  const lastIntent = clip(recentIntents.join("\n\n"));
   if (lastIntent) ctx.assistant_intent = lastIntent;
 
   const calls = s.calls
-    .slice(-6)
+    .slice(-10)
     .map((c) => `${c.tool} ${c.preview}${c.level && c.level !== "allow" ? ` [${c.level}]` : ""}`);
   if (calls.length) ctx.recent_tool_calls = calls;
 

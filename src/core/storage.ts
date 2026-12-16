@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { decideAction } from "./policy.ts";
 import type { AuditRecord, RetentionConfig, SessionState, Thresholds } from "./types.ts";
 
-const CAPS = { prompts: 8, intents: 4, calls: 16, flags: 12 };
+const CAPS = { prompts: 12, intents: 6, calls: 20, flags: 12 };
 
 const emptySession = (): SessionState => ({ prompts: [], intents: [], calls: [], flags: [] });
 
